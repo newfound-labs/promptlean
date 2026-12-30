@@ -31,6 +31,7 @@ jobs:
         run: |
           mkdir _hf
           cp -R *.html llms.txt favicon.svg assets data community _hf/
+          jq -ec . data/prompts.json > _hf/data/prompts.json
           find _hf -name .DS_Store -delete
 
       # `secrets` is not available to a step-level `if`, so the token check

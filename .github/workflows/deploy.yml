@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Compact the published prompt data
+        run: jq -ec . data/prompts.json > prompts.tmp && mv prompts.tmp data/prompts.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
