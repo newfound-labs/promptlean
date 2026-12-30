@@ -567,19 +567,25 @@ function computeDiff(a, b) {
   const m = tokA.length, n = tokB.length;
   if (m * n > 250000) return [{ type: 'remove', val: a }, { type: 'add', val: b }];
 
-  const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
-  for (let i = 1; i <= m; i++)
-    for (let j = 1; j <= n; j++)
-      dp[i][j] = tokA[i-1] === tokB[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);
+  // The product limit bounds the longest common subsequence to 500 tokens.
+  const width = n + 1;
+  const dp = new Uint16Array((m + 1) * width);
+  for (let i = 1; i <= m; i++) {
+    const row = i * width;
+    for (let j = 1; j <= n; j++) {
+      const k = row + j;
+      dp[k] = tokA[i-1] === tokB[j-1] ? dp[k-width-1] + 1 : Math.max(dp[k-width], dp[k-1]);
+    }
+  }
 
   const result = [];
   let i = m, j = n;
   while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && tokA[i-1] === tokB[j-1]) { result.unshift({ type: 'same',   val: tokA[i-1] }); i--; j--; }
-    else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) { result.unshift({ type: 'add',    val: tokB[j-1] }); j--; }
-    else                                                        { result.unshift({ type: 'remove', val: tokA[i-1] }); i--; }
+    if (i > 0 && j > 0 && tokA[i-1] === tokB[j-1]) { result.push({ type: 'same',   val: tokA[i-1] }); i--; j--; }
+    else if (j > 0 && (i === 0 || dp[i * width + j-1] >= dp[(i-1) * width + j])) { result.push({ type: 'add',    val: tokB[j-1] }); j--; }
+    else                                                        { result.push({ type: 'remove', val: tokA[i-1] }); i--; }
   }
-  return result;
+  return result.reverse();
 }
 
 /* escapeHtml / highlightPrompt live in main.js as PL.escapeHtml / PL.highlightPrompt */
